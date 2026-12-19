@@ -122,3 +122,11 @@ If you need any help with setting up Netlify CMS, you can reach out to the Netli
 ## [Browser support](#browser-support)
 
 This template uses relatively new features such as [CSS Grid layout](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Grid_Layout) and [CSS Custom Properties](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Variables) therefore you should probably consider providing fallbacks for older or less capable browsers before using this template in a production environment.
+
+## Visual page editor
+
+A Webflow-style page builder lives at `/admin/editor/` (there is also a **Page editor** button in the CMS).
+
+- Drag sections, columns, text, buttons, images, forms and more onto the canvas, and style them for desktop, tablet (991px and below) and mobile (479px and below).
+- Drafts save in your browser as you work. **Publish** signs you in with Netlify Identity (the same login as the CMS) and commits each page to `builder/<id>.json` through Git Gateway; uploaded images go to `static/img/builder/`.
+- At build time `_data/builderPages.js` renders every page with `admin/editor/render.js`, and `builder.njk` writes it to `/<url>/`. URLs already used by the site (about, blog, contact, policy, posts, tags, admin, static) are refused.

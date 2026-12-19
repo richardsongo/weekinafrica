@@ -1,0 +1,9 @@
+---
+pagination:
+  data: builderPages
+  size: 1
+  alias: bp
+permalink: "{{ bp.slug }}/index.html"
+eleventyExcludeFromCollections: true
+---
+{{ bp.html | safe }}
