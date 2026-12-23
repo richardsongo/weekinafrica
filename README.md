@@ -58,6 +58,44 @@ list, and you should then be logged into your CMS. Cool huh?
 
 Now you're all set, and you can start editing content!
 
+## Dashboard sign-in, password reset and authenticator
+
+The dashboard is the Netlify CMS page at `/admin`, which signs in through
+Netlify Identity.
+
+### Password reset
+
+* On `/admin`, click **Forgot password?** (bottom right), or go straight to
+  `/admin/reset/`. Enter your email and Netlify Identity sends a reset link.
+* The link opens `/admin/reset/`, where you choose a new password and are sent
+  back to `/admin`.
+* Reset emails link to the site root with `#recovery_token=...`; a small script
+  in `_includes/components/head.njk` forwards those to `/admin/reset/`.
+* A site admin can also send a reset from the Netlify app: **Integrations >
+  Identity > Users**, open the user, then **Send reset password email** (or
+  delete and re-invite the user).
+
+### Authenticator app (two-factor sign-in)
+
+Netlify Identity's email and password login has no authenticator app support.
+To get one, sign in to the dashboard with GitHub and protect the GitHub account
+with an authenticator app:
+
+1. In the Netlify app, open the site, go to Identity settings, and under
+   **External providers** add **GitHub**.
+2. In GitHub, go to **Settings > Password and authentication** and turn on
+   two-factor authentication with an authenticator app. Save the recovery codes.
+3. On `/admin`, choose **Continue with GitHub**.
+4. Optional: once every editor uses GitHub, set Identity registration to
+   invite only and remove email and password logins so only GitHub (and its
+   authenticator) can get in.
+
+To reset the authenticator (new phone, lost app): sign in to GitHub with one of
+the saved recovery codes, then in **Settings > Password and authentication**
+reconfigure the authenticator app. Without recovery codes, use GitHub's
+account recovery at https://github.com/login (choose "Use a recovery code or
+begin 2FA account recovery"). Netlify itself does not need any change.
+
 ## Gotchas
 
 If you change the repo that was created at deploy time from public to private, you'll need to regenerate your token,

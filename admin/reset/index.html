@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Reset dashboard password · Week in Africa</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f4f4; color: #222; margin: 0; display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+      main { background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08); width: 100%; max-width: 380px; }
+      h1 { font-size: 1.3rem; margin: 0 0 .5rem; }
+      p { line-height: 1.45; }
+      label { display: block; font-weight: 600; margin: 1rem 0 .3rem; }
+      input { width: 100%; box-sizing: border-box; padding: .6rem; font-size: 1rem; border: 1px solid #bbb; border-radius: 4px; }
+      button { margin-top: 1.2rem; width: 100%; padding: .7rem; font-size: 1rem; border: 0; border-radius: 4px; background: #3a69c7; color: #fff; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: default; }
+      .msg { margin-top: 1rem; padding: .7rem; border-radius: 4px; display: none; }
+      .msg.ok { display: block; background: #e6f4ea; color: #1e5e2f; }
+      .msg.err { display: block; background: #fde8e8; color: #8a1c1c; }
+      .hidden { display: none; }
+      a { color: #3a69c7; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- Step 1: ask for the reset email -->
+      <section id="request">
+        <h1>Reset your dashboard password</h1>
+        <p>Enter the email you use to sign in to the Week in Africa dashboard. We'll send you a link to choose a new password.</p>
+        <form id="request-form">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required />
+          <button type="submit">Send reset link</button>
+        </form>
+      </section>
+
+      <!-- Step 2: choose a new password (shown when arriving from the email link) -->
+      <section id="choose" class="hidden">
+        <h1>Choose a new password</h1>
+        <form id="choose-form">
+          <label for="password">New password</label>
+          <input id="password" type="password" autocomplete="new-password" minlength="8" required />
+          <label for="confirm">Confirm new password</label>
+          <input id="confirm" type="password" autocomplete="new-password" minlength="8" required />
+          <button type="submit">Save new password</button>
+        </form>
+      </section>
+
+      <div id="msg" class="msg" role="status"></div>
+      <p><a href="/admin/">Back to the dashboard sign-in</a></p>
+    </main>
+
+    <script>
+      (function () {
+        var API = "/.netlify/identity";
+        var msg = document.getElementById("msg");
+
+        function show(text, ok) {
+          msg.textContent = text;
+          msg.className = "msg " + (ok ? "ok" : "err");
+        }
+
+        function errorText(res, body) {
+          return (body && (body.error_description || body.msg || body.error)) || ("Request failed (" + res.status + ")");
+        }
+
+        function call(path, options) {
+          return fetch(API + path, options).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) {
+              if (!res.ok) throw new Error(errorText(res, body));
+              return body;
+            });
+          });
+        }
+
+        // Step 1: send the recovery email.
+        document.getElementById("request-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var button = this.querySelector("button");
+          button.disabled = true;
+          call("/recover", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: document.getElementById("email").value.trim() })
+          }).then(function () {
+            show("If that email has a dashboard account, a reset link is on its way. Check your inbox and spam folder.", true);
+          }).catch(function (err) {
+            show(err.message, false);
+          }).then(function () { button.disabled = false; });
+        });
+
+        // Step 2: arriving from the email link (#recovery_token=...).
+        var match = window.location.hash.match(/recovery_token=([^&]+)/);
+        if (!match) return;
+        var token = decodeURIComponent(match[1]);
+        history.replaceState(null, "", window.location.pathname);
+        document.getElementById("request").classList.add("hidden");
+        document.getElementById("choose").classList.remove("hidden");
+
+        var accessToken = null;
+        var verified = call("/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "recovery", token: token })
+        }).then(function (body) {
+          accessToken = body.access_token;
+        }).catch(function (err) {
+          show("This reset link is invalid or has expired. Request a new one. (" + err.message + ")", false);
+          document.getElementById("choose").classList.add("hidden");
+          document.getElementById("request").classList.remove("hidden");
+        });
+
+        document.getElementById("choose-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var pw = document.getElementById("password").value;
+          if (pw !== document.getElementById("confirm").value) {
+            show("The two passwords don't match.", false);
+            return;
+          }
+          var button = this.querySelector("button");
+          button.disabled = true;
+          verified.then(function () {
+            if (!accessToken) throw new Error("This reset link is no longer valid. Request a new one.");
+            return call("/user", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json", "Authorization": "Bearer " + accessToken },
+              body: JSON.stringify({ password: pw })
+            });
+          }).then(function () {
+            show("Your password has been changed. Taking you to the dashboard sign-in…", true);
+            setTimeout(function () { window.location.href = "/admin/"; }, 2000);
+          }).catch(function (err) {
+            show(err.message, false);
+            button.disabled = false;
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

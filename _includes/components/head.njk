@@ -3,6 +3,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ title or metadata.title }}</title>
   
+  <script>
+    // Password reset emails from Netlify Identity link to the site root with
+    // #recovery_token=...; send them to the dashboard reset page instead.
+    if (/recovery_token=/.test(window.location.hash)) {
+      window.location.replace("/admin/reset/" + window.location.hash);
+    }
+  </script>
   <script async src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
   <link rel="preload" href="https://fonts.googleapis.com/css?family=PT+Serif|Source+Sans+Pro|Amaranth:300,400,500,600,700,900|Work+Sans:400,600,700,800,900" rel="stylesheet">
 
