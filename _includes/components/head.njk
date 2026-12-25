@@ -32,4 +32,5 @@ node.parentNode.insertBefore(gads,node);})(); </script><script type='text/javasc
     {% include "assets/js/inline.js" %}
   {% endset %}
   <script>{{ js | jsmin | safe }}</script>
+  {% include "components/clerk.njk" %}
 </head>
