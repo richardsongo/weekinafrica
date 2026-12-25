@@ -96,6 +96,19 @@ reconfigure the authenticator app. Without recovery codes, use GitHub's
 account recovery at https://github.com/login (choose "Use a recovery code or
 begin 2FA account recovery"). Netlify itself does not need any change.
 
+## Visitor sign in and sign up (Clerk)
+
+Visitors create accounts at `/sign-up/` and sign in at `/sign-in/`, using
+[Clerk](https://clerk.com/docs/js-frontend/getting-started/quickstart). The nav
+shows both links, or the account menu once signed in. This is separate from the
+`/admin` dashboard, which still uses Netlify Identity because Netlify CMS needs
+it to save content.
+
+The site uses the development key of the "Week in Africa" Clerk application by
+default (`_data/clerk.js`). To go live, create a production instance in Clerk
+for your domain, add the DNS records it lists, and set `CLERK_PUBLISHABLE_KEY`
+to the `pk_live_...` key in Netlify's environment variables.
+
 ## Gotchas
 
 If you change the repo that was created at deploy time from public to private, you'll need to regenerate your token,
